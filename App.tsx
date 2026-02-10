@@ -3,11 +3,17 @@ import {StatusBar, ActivityIndicator, View} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {NavigationContainer} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
 import LoginScreen from './src/screens/LoginScreen';
 import TimerScreen from './src/screens/TimerScreen';
 import LeavesScreen from './src/screens/LeavesScreen';
 import AnnouncementsScreen from './src/screens/AnnouncementsScreen';
+import ShiftsScreen from './src/screens/ShiftsScreen';
+import ApprovalsScreen from './src/screens/ApprovalsScreen';
+import ChatListScreen from './src/screens/ChatListScreen';
+import ChatRoomScreen from './src/screens/ChatRoomScreen';
+import StandupScreen from './src/screens/StandupScreen';
 
 import {getSession, getStoredUser} from './src/lib/auth';
 import {configurePushNotifications, requestPermissions} from './src/lib/notifications';
@@ -15,9 +21,29 @@ import {useSocketNotifications} from './src/hooks/useSocketNotifications';
 import {connectSocket, disconnectSocket} from './src/lib/socket';
 
 const Tab = createBottomTabNavigator();
+const ChatStack = createNativeStackNavigator();
 
-function MainTabs() {
+function ChatStackNavigator() {
+  return (
+    <ChatStack.Navigator>
+      <ChatStack.Screen
+        name="ChatList"
+        component={ChatListScreen}
+        options={{headerShown: false}}
+      />
+      <ChatStack.Screen
+        name="ChatRoom"
+        component={ChatRoomScreen}
+        options={{title: 'Chat'}}
+      />
+    </ChatStack.Navigator>
+  );
+}
+
+function MainTabs({user}: {user: any}) {
   useSocketNotifications();
+
+  const isAdmin = user?.role === 'admin';
 
   return (
     <Tab.Navigator
@@ -34,10 +60,32 @@ function MainTabs() {
         options={{title: 'Timer', tabBarLabel: 'Timer'}}
       />
       <Tab.Screen
+        name="Shifts"
+        component={ShiftsScreen}
+        options={{title: 'My Shifts', tabBarLabel: 'Shifts'}}
+      />
+      <Tab.Screen
         name="Leaves"
         component={LeavesScreen}
         options={{title: 'My Leaves', tabBarLabel: 'Leaves'}}
       />
+      <Tab.Screen
+        name="Chat"
+        component={ChatStackNavigator}
+        options={{title: 'Chat', tabBarLabel: 'Chat', headerShown: false}}
+      />
+      <Tab.Screen
+        name="Standup"
+        component={StandupScreen}
+        options={{title: 'Daily Standup', tabBarLabel: 'Standup'}}
+      />
+      {isAdmin && (
+        <Tab.Screen
+          name="Approvals"
+          component={ApprovalsScreen}
+          options={{title: 'Approvals', tabBarLabel: 'Approvals'}}
+        />
+      )}
       <Tab.Screen
         name="Announcements"
         component={AnnouncementsScreen}
@@ -48,7 +96,7 @@ function MainTabs() {
 }
 
 function App() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -75,7 +123,7 @@ function App() {
     setLoading(false);
   };
 
-  const handleLogin = (loggedInUser) => {
+  const handleLogin = (loggedInUser: any) => {
     setUser(loggedInUser);
     connectSocket();
   };
@@ -100,7 +148,7 @@ function App() {
       <StatusBar barStyle="dark-content" backgroundColor="#fff" />
       {user ? (
         <NavigationContainer>
-          <MainTabs />
+          <MainTabs user={user} />
         </NavigationContainer>
       ) : (
         <LoginScreen onLogin={handleLogin} />
